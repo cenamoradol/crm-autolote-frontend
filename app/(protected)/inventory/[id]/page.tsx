@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { getVehicle, updateVehicle, type Vehicle, type VehicleUpsertPayload } from "@/lib/vehicles";
+import { getVehicle, updateVehicle, archiveVehicle, unarchiveVehicle, type Vehicle, type VehicleUpsertPayload } from "@/lib/vehicles";
 import { getReservationByVehicle, type Reservation } from "@/lib/reservations";
 import SearchSelectTW from "@/components/common/SearchSelectTW";
 import { QuickSaleModal } from "@/components/inventory/QuickSaleModal";
@@ -212,7 +212,7 @@ function SaleCard({ vehicleId, sale, onSaleRecorded }: { vehicleId: string; sale
   const [soldPrice, setSoldPrice] = useState("");
   const [notes, setNotes] = useState("");
 
-  const isSold = !!sale;
+  const isSold = !!sale && sale.status !== "CANCELLED";
   const permissions = user.permissions || [];
   const canManageSales = user.isSuperAdmin || permissions.includes("sales:create");
 
@@ -281,6 +281,12 @@ function SaleCard({ vehicleId, sale, onSaleRecorded }: { vehicleId: string; sale
         <IconDollarSign className="w-5 h-5 text-blue-600" />
         <h3 className="text-lg font-bold text-gray-900">Proceso de Venta</h3>
       </div>
+
+      {sale?.status === "CANCELLED" && (
+        <p className="mb-3 text-xs text-rose-700 bg-rose-50 border border-rose-100 rounded-md px-3 py-2">
+          La venta anterior de este vehículo fue anulada. Puedes registrar la venta correcta.
+        </p>
+      )}
 
       {mode === "view" ? (
         <button
@@ -865,13 +871,24 @@ export default function VehicleEditPage() {
   }
 
   async function handleArchive() {
-    if (!confirm("Archivar vehículo?")) return;
+    if (!confirm("¿Archivar el vehículo? Podrás desarchivarlo después desde el inventario.")) return;
     try {
-      await updateVehicle(id, { status: "ARCHIVED" } as any);
+      await archiveVehicle(id);
       toast.success("Vehículo archivado");
       window.location.reload();
     } catch {
       toast.error("Error archivando vehículo");
+    }
+  }
+
+  async function handleUnarchive() {
+    if (!confirm("¿Desarchivar el vehículo? Volverá al inventario disponible con todos sus datos y fotos.")) return;
+    try {
+      await unarchiveVehicle(id);
+      toast.success("Vehículo desarchivado");
+      window.location.reload();
+    } catch {
+      toast.error("Error desarchivando vehículo");
     }
   }
 
@@ -975,10 +992,17 @@ export default function VehicleEditPage() {
                 </div>
               )}
 
-              {canArchive && (
-                <button onClick={handleArchive} disabled={isArchived} className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none disabled:opacity-50">
+              {canArchive && !isArchived && (
+                <button onClick={handleArchive} className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
                   <IconArchive className="w-4 h-4 mr-2 text-red-500" />
                   Archivar
+                </button>
+              )}
+
+              {canEdit && isArchived && (
+                <button onClick={handleUnarchive} className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 focus:outline-none">
+                  <span className="material-symbols-outlined text-[18px] mr-2 text-emerald-600">unarchive</span>
+                  Desarchivar
                 </button>
               )}
 

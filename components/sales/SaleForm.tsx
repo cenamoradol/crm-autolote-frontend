@@ -121,9 +121,9 @@ async function updateSaleById(saleId: string, payload: SaleUpsertPayload): Promi
   return (data?.data ?? data) as VehicleSale;
 }
 
-async function deleteSaleById(saleId: string): Promise<void> {
-  const res = await fetch(`/api/bff/sales/${encodeURIComponent(saleId)}`, {
-    method: "DELETE",
+async function cancelSaleById(saleId: string): Promise<void> {
+  const res = await fetch(`/api/bff/sales/${encodeURIComponent(saleId)}/cancel`, {
+    method: "PATCH",
     cache: "no-store",
   });
 
@@ -257,15 +257,15 @@ export default function SaleForm({
     setOk(null);
 
     if (!sale?.id) {
-      setErr("No hay ID de venta para eliminar.");
+      setErr("No hay ID de venta para anular.");
       return;
     }
 
-    if (!confirm("¿Quitar la venta de este vehículo?")) return;
+    if (!confirm("¿Anular esta venta? El vehículo volverá al inventario disponible.")) return;
 
     setRemoving(true);
     try {
-      await deleteSaleById(String(sale.id));
+      await cancelSaleById(String(sale.id));
 
       setSale(null);
       setSoldAt("");
@@ -274,10 +274,10 @@ export default function SaleForm({
       setCustomerOpt(null);
       setLeadOpt(null);
 
-      setOk("Venta eliminada.");
+      setOk("Venta anulada.");
       onSaved?.(null);
     } catch (e: any) {
-      setErr(e?.message || "No se pudo eliminar la venta.");
+      setErr(e?.message || "No se pudo anular la venta.");
     } finally {
       setRemoving(false);
     }
@@ -296,7 +296,7 @@ export default function SaleForm({
 
           {sale?.id ? (
             <button type="button" className="btn btn-outline-danger btn-sm" onClick={onDelete} disabled={removing}>
-              {removing ? "Eliminando..." : "Eliminar venta"}
+              {removing ? "Anulando..." : "Anular venta"}
             </button>
           ) : null}
         </div>

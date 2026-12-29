@@ -259,7 +259,7 @@ export function VehicleDetailsModal({ vehicleId, onClose }: VehicleDetailsModalP
                     )}
 
                     {/* Sale Info */}
-                    {vehicle.sale && (
+                    {vehicle.sale && vehicle.sale.status !== "CANCELLED" && (
                         <div className="bg-emerald-50 dark:bg-emerald-900/10 border border-emerald-200 dark:border-emerald-800/30 rounded-lg p-4">
                             <h4 className="text-sm font-bold text-emerald-800 dark:text-emerald-200 mb-2 flex items-center gap-2">
                                 <span className="material-symbols-outlined">sell</span>

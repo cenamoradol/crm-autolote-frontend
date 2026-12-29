@@ -519,9 +519,14 @@ export default function SalesPage() {
                               <div className="flex flex-col">
                                 <span className="font-bold text-slate-800 group-hover:text-indigo-600 transition-colors uppercase text-xs">{veh}</span>
                                 <span className="text-[10px] text-slate-400 font-bold tracking-wider">{s.vehicle?.publicId || "---"}</span>
+                                {s.status === "CANCELLED" && (
+                                  <span className="mt-1 inline-flex w-fit items-center px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-widest bg-rose-50 text-rose-600 border border-rose-100">
+                                    Anulada
+                                  </span>
+                                )}
                               </div>
                             </td>
-                            <td className="px-6 py-4 font-black text-slate-900">{money(s.soldPrice)}</td>
+                            <td className={`px-6 py-4 font-black ${s.status === "CANCELLED" ? "text-slate-300 line-through" : "text-slate-900"}`}>{money(s.soldPrice)}</td>
                             <td className="px-6 py-4 text-slate-600">
                               <div className="flex items-center gap-2">
                                 <div className="w-6 h-6 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold text-slate-400">

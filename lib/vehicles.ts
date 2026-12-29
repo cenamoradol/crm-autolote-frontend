@@ -96,7 +96,7 @@ export type Vehicle = {
 
   reservation?: any;
   createdBy?: { id: string; fullName: string | null; email: string } | null;
-  sale?: { soldPrice?: string | number | null;[key: string]: any } | null;
+  sale?: { soldPrice?: string | number | null; status?: "COMPLETED" | "CANCELLED"; [key: string]: any } | null;
   soldPrice?: string | number | null;
   consignorId?: string | null;
   maxPublishDate?: string | null;
@@ -211,6 +211,13 @@ export async function deleteVehicle(id: string) {
 }
 export async function archiveVehicle(id: string) {
   return deleteVehicle(id);
+}
+
+/** Desarchivar: devuelve el vehículo al inventario activo conservando sus datos y fotos. */
+export async function unarchiveVehicle(id: string) {
+  return apiFetch<Vehicle>(`/vehicles/${encodeURIComponent(id)}/unarchive`, {
+    method: "PATCH",
+  });
 }
 
 /** Publish/unpublish */

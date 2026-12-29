@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 
-import { deleteVehicle, listVehicles, type Vehicle, type VehicleStatus } from "@/lib/vehicles";
+import { deleteVehicle, unarchiveVehicle, listVehicles, type Vehicle, type VehicleStatus } from "@/lib/vehicles";
 import { formatPrice } from "@/lib/currency";
 import { VehicleDetailsModal } from "@/components/inventory/VehicleDetailsModal";
 import { QuickSaleModal, type QuickSaleModalVehicle } from "@/components/inventory/QuickSaleModal";
@@ -417,7 +417,7 @@ export function VehicleListView({
                                                         <span className="material-symbols-outlined text-[20px]">sell</span>
                                                     </button>
                                                 )}
-                                                {canArchive && (
+                                                {canArchive && v.status !== "ARCHIVED" && (
                                                     <button
                                                         type="button"
                                                         className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
@@ -434,6 +434,25 @@ export function VehicleListView({
                                                         }}
                                                     >
                                                         <span className="material-symbols-outlined text-[20px]">archive</span>
+                                                    </button>
+                                                )}
+                                                {canEdit && v.status === "ARCHIVED" && (
+                                                    <button
+                                                        type="button"
+                                                        className="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                                                        title="Desarchivar"
+                                                        onClick={async (e) => {
+                                                            e.stopPropagation();
+                                                            if (!confirm("¿Desarchivar este vehículo? Volverá al inventario disponible con sus datos y fotos.")) return;
+                                                            try {
+                                                                await unarchiveVehicle(v.id);
+                                                                await load();
+                                                            } catch (e: any) {
+                                                                setErr(e?.message || "No se pudo desarchivar");
+                                                            }
+                                                        }}
+                                                    >
+                                                        <span className="material-symbols-outlined text-[20px]">unarchive</span>
                                                     </button>
                                                 )}
                                             </div>

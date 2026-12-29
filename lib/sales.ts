@@ -118,6 +118,15 @@ export async function updateSale(saleId: string, payload: {
   return json;
 }
 
+export async function cancelSale(saleId: string): Promise<Sale> {
+  const res = await fetch(`${API}/sales/${encodeURIComponent(saleId)}/cancel`, {
+    method: "PATCH",
+  });
+  const json = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(json?.message || `Error ${res.status}`);
+  return json;
+}
+
 export function toNumber(v: any): number {
   if (v === null || v === undefined || v === "") return 0;
   const n = Number(v);
@@ -209,8 +218,10 @@ export function applySalesFilters(all: Sale[], f: SalesFilters): Sale[] {
 }
 
 export function summarizeSales(list: Sale[]) {
-  const totalSales = list.length;
-  const totalAmount = list.reduce((acc, s) => acc + toNumber(s.soldPrice), 0);
+  // Las ventas anuladas no cuentan para los totales.
+  const active = list.filter((s) => s.status !== "CANCELLED");
+  const totalSales = active.length;
+  const totalAmount = active.reduce((acc, s) => acc + toNumber(s.soldPrice), 0);
   return { totalSales, totalAmount };
 }
 
@@ -221,6 +232,7 @@ export function groupBySeller(list: Sale[]) {
   >();
 
   for (const s of list) {
+    if (s.status === "CANCELLED") continue;
     const id = s.soldByUserId;
     const name = s.soldBy?.fullName || s.soldBy?.email || id;
     const current = map.get(id) ?? { sellerId: id, sellerName: name, count: 0, amount: 0 };

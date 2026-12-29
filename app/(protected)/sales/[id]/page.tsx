@@ -9,6 +9,7 @@ import {
   uploadSaleDocument,
   removeSaleDocument,
   updateSale,
+  cancelSale,
   type Sale,
   type SaleDocument
 } from "@/lib/sales";
@@ -190,6 +191,20 @@ export default function SaleDetailPage() {
     }
   }
 
+  async function handleCancel() {
+    if (!sale) return;
+    if (!confirm(
+      "¿Anular esta venta? El vehículo volverá al inventario disponible y la venta quedará marcada como anulada."
+    )) return;
+    try {
+      await cancelSale(sale.id);
+      toast.success("Venta anulada. El vehículo volvió al inventario.");
+      load();
+    } catch (e: any) {
+      toast.error(e?.message || "No se pudo anular la venta");
+    }
+  }
+
   if (loading) return (
     <div className="min-h-screen flex items-center justify-center bg-slate-50">
       <div className="text-center">
@@ -228,6 +243,7 @@ export default function SaleDetailPage() {
   const permissions = user?.permissions || [];
   const canEdit = user?.isSuperAdmin || permissions.includes("sales:update");
   const canOverride = user?.isSuperAdmin || permissions.includes("sales:override_closed");
+  const canCancel = (user?.isSuperAdmin || permissions.includes("sales:delete")) && sale.status === 'COMPLETED';
 
   const formattedDate = new Date(sale.soldAt).toLocaleDateString([], { day: '2-digit', month: 'long', year: 'numeric' });
   const formattedTime = new Date(sale.soldAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -249,8 +265,8 @@ export default function SaleDetailPage() {
                 Detalle de Venta
               </h1>
               <div className="flex items-center gap-2 mt-2">
-                <span className="bg-emerald-50 text-emerald-600 text-[10px] font-black px-2 py-0.5 rounded-lg border border-emerald-100 uppercase tracking-widest">
-                  Transacción Finalizada
+                <span className={`text-[10px] font-black px-2 py-0.5 rounded-lg border uppercase tracking-widest ${sale.status === 'COMPLETED' ? 'bg-emerald-50 text-emerald-600 border-emerald-100' : 'bg-rose-50 text-rose-600 border-rose-100'}`}>
+                  {sale.status === 'COMPLETED' ? 'Transacción Finalizada' : 'Venta Anulada'}
                 </span>
                 <span className="text-slate-400 text-xs font-bold tracking-tight">#{sale.id}</span>
               </div>
@@ -261,6 +277,16 @@ export default function SaleDetailPage() {
             >
               Cerrar
             </Link>
+
+            {canCancel && (
+              <button
+                onClick={handleCancel}
+                className="inline-flex items-center px-4 py-2 text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-xl transition-all uppercase tracking-widest border border-rose-100"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6M9 9l6 6" /></svg>
+                Anular venta
+              </button>
+            )}
 
             {canEdit && (!isLocked || canOverride) && !isEditing && (
               <button
